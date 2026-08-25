@@ -1,0 +1,12 @@
+/build*/
+/cmake-build-*/
+compile_commands.json
+*.o
+*.a
+*.so
+*.ncu-rep
+*.nsys-rep
+*.raw
+*.npy
+__pycache__/
+*.py[cod]
