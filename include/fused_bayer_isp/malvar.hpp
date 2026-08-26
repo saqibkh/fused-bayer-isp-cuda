@@ -20,6 +20,8 @@ struct Bgr16Pixel {
     uint16_t r;
 };
 
+static_assert(sizeof(Bgr16Pixel) == 6, "Bgr16Pixel must be packed BGR16");
+
 cudaError_t malvar_naive(
     const float* input,
     std::size_t input_stride_bytes,

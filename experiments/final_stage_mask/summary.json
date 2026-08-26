@@ -1,0 +1,81 @@
+{
+  "provenance": {
+    "source_commit": "f201056c91436f65be72618fd4054e71a1bda645",
+    "source_commit_date": "2026-08-25T04:12:10Z",
+    "camera_specific_inputs_redistributed": false,
+    "standalone_port_rebenchmarked": false
+  },
+  "platform": {
+    "machine": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+    "compute_capability": "8.7",
+    "active_gpu_tpcs": 4,
+    "cuda": "12.6",
+    "driver": "540.4.0",
+    "power_mode": "MAXN_SUPER",
+    "locked_gpu_hz": 1020000000,
+    "locked_emc_hz": 3199000000
+  },
+  "protocol": {
+    "image": [1600, 900],
+    "pace_fps": 120,
+    "order": "ABBA",
+    "warmup_per_block": 30,
+    "repeats": 3,
+    "samples_per_variant_per_clock_state": 1080,
+    "reference": "fused_quad_packed",
+    "candidate": "sass_stage_mask",
+    "required_cuda_event_full_isp_p95_improvement_percent": 3.0
+  },
+  "final_abba_full_isp_ms": {
+    "unlocked": {
+      "cuda_event": {
+        "reference": {"avg": 1.949655, "p50": 1.948384, "p95": 1.960706, "p99": 1.964775, "max": 1.967424},
+        "candidate": {"avg": 1.876234, "p50": 1.874992, "p95": 1.886370, "p99": 1.891222, "max": 1.895680}
+      },
+      "wall_clock": {
+        "reference": {"avg": 1.966704, "p50": 1.964554, "p95": 1.985472, "p99": 1.992203, "max": 1.998988},
+        "candidate": {"avg": 1.893311, "p50": 1.891336, "p95": 1.911500, "p99": 1.918692, "max": 1.928649}
+      },
+      "cuda_event_improvement_percent": {"p95": 3.791285, "p99": 3.743585}
+    },
+    "locked": {
+      "cuda_event": {
+        "reference": {"avg": 0.595956, "p50": 0.595184, "p95": 0.601922, "p99": 0.603951, "max": 0.618528},
+        "candidate": {"avg": 0.574272, "p50": 0.573344, "p95": 0.580354, "p99": 0.582292, "max": 0.615456}
+      },
+      "wall_clock": {
+        "reference": {"avg": 0.604852, "p50": 0.603254, "p95": 0.615705, "p99": 0.621495, "max": 0.665880},
+        "candidate": {"avg": 0.583145, "p50": 0.581462, "p95": 0.594556, "p99": 0.598660, "max": 0.626520}
+      },
+      "cuda_event_improvement_percent": {"p95": 3.583191, "p99": 3.586200}
+    }
+  },
+  "sass": {
+    "reference_static_instructions": 1912,
+    "candidate_static_instructions": 1400,
+    "reduction_percent": 26.8,
+    "candidate_registers_per_thread": 47,
+    "candidate_shared_memory_bytes": 7680,
+    "candidate_spill_load_bytes": 0,
+    "candidate_spill_store_bytes": 0
+  },
+  "nsight_compute": {
+    "reference_dynamic_instructions": 16327139,
+    "candidate_dynamic_instructions": 15362458,
+    "reference_achieved_occupancy_percent": 97.69,
+    "candidate_achieved_occupancy_percent": 81.45,
+    "reference_l1_hit_percent": 52.71,
+    "candidate_l1_hit_percent": 53.66,
+    "reference_l2_hit_percent": 69.53,
+    "candidate_l2_hit_percent": 68.74
+  },
+  "standalone_port_validation": {
+    "byte_exact_cases": 370,
+    "tests_passed": 2,
+    "stage_mask_registers_per_thread": 47,
+    "dynamic_fallback_registers_per_thread": 46,
+    "shared_memory_bytes": 7680,
+    "spill_load_bytes": 0,
+    "spill_store_bytes": 0
+  }
+}
