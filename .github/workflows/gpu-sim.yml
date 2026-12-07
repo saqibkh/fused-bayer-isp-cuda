@@ -1,0 +1,101 @@
+name: GPU Simulator
+
+# Optional, non-required check. The hosted runners have no GPU, so this builds
+# the two exactness tests and runs them on a simulated NVIDIA H100
+# (https://github.com/pantheongpu/pantheonsim). The simulator is functional
+# only, with no timing model, so it complements runs on real GPUs and does not
+# replace them.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "src/**"
+      - "include/**"
+      - "tests/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/gpu-sim.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  exactness:
+    name: exactness tests (CUDA 13.0 and simulated H100)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+
+      # library-path false: nothing here links the toolkit's math libraries,
+      # and the tests run under `vgpu run`, which supplies the simulator's
+      # libraries.
+      - name: Set up the simulated GPU and CUDA toolkit
+        uses: pantheongpu/setup-pantheonsim@deff5781e8adfd83dec98dd5242dcbc96a564773 # v0.1.10
+        with:
+          gpu: nvidia/h100
+          cuda-toolkit: "13.0"
+          library-path: 'false'
+
+      # The simulator runs PTX only, so the library is built for 90-virtual
+      # (the default is 87), with the shared CUDA runtime it requires.
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.0/bin/nvcc \
+            -DCUDAToolkit_ROOT=/usr/local/cuda-13.0 \
+            -DCMAKE_CUDA_RUNTIME_LIBRARY=Shared \
+            -DFUSED_BAYER_ISP_CUDA_ARCHITECTURES=90-virtual
+
+      - name: Build
+        run: cmake --build build -j3
+
+      # These are the CTest tests malvar_exact and fused_quad_packed_exact
+      # (their commands are the two executables), run directly under vgpu. Each
+      # test builds its inputs in memory, compares the GPU output with a CPU
+      # reference and exits 1 on a mismatch. --counters prints one line per
+      # kernel launch on stderr; the job checks the exact
+      # launch counts (80 and 740) and that the kernels ran.
+      - name: Test on the simulated H100
+        run: |
+          mkdir -p logs
+          fail=
+          check() {
+            name=$1; exe=$2; pass=$3; want=$4; kern=$5
+            set +e
+            timeout -s KILL 2400 vgpu run --gpu nvidia/h100 --counters "./build/$exe" > "logs/$name.out" 2> "logs/$name.err"
+            rc=$?
+            set -e
+            n=$(grep -c '^\[vgpu\]\[counters\] ' "logs/$name.err" || true)
+            echo "$name: exit $rc, $n kernel launches"
+            cat "logs/$name.out"
+            grep '^\[vgpu\]\[counters\] ' "logs/$name.err" | awk '{print $2}' | sort | uniq -c
+            bad=
+            [ $rc -eq 0 ] || bad="exit $rc"
+            grep -q 'virtual GPU platform initialized: 1 x nvidia/h100' "logs/$name.err" || bad="$bad, no simulated H100"
+            if grep -v '^\[vgpu\]\[counters\] ' "logs/$name.err" | cat - "logs/$name.out" \
+                | grep -qE 'VirtualGPU error|no CUDA-capable|CUDA error|FAILED|failed|[Ss]kipp'; then
+              bad="$bad, error, failure or skip message"
+            fi
+            grep -qF "$pass" "logs/$name.out" || bad="$bad, pass line missing"
+            [ "$n" = "$want" ] || bad="$bad, expected $want launches"
+            for k in $kern; do
+              grep -qE "^\[vgpu\]\[counters\] _Z[A-Za-z0-9_]*${k}" "logs/$name.err" || bad="$bad, no $k launch"
+            done
+            if [ -n "$bad" ]; then
+              echo "::error::$name: ${bad#, }"
+              grep -v '^\[vgpu\]\[counters\] \|^    ' "logs/$name.err" | tail -n 30
+              fail=1
+            fi
+          }
+          check malvar_exact test_malvar_exact "Malvar exactness passed" 80 malvar_naive_kernel
+          check fused_quad_packed_exact test_fused_quad_packed "final StageMask/packed exactness passed" 740 "malvar_naive_kernel fused_quad_packed_kernel"
+          [ -z "$fail" ]
